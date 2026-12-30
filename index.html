@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Holman Gedara - Mission 500</title>
+<style>
+body{margin:0;overflow:hidden;background:#000;font-family:sans-serif}
+canvas{position:fixed;inset:0}
+#msg{position:fixed;top:10px;width:100%;text-align:center;color:#fff;font-size:18px;font-weight:bold;text-shadow:2px 2px #000;z-index:5;padding:0 8px;box-sizing:border-box}
+#hp{position:fixed;top:62px;width:100%;text-align:center;font-size:17px;z-index:5;color:#fff;text-shadow:1px 1px #000}
+#btn{position:fixed;bottom:28px;left:22px;width:105px;height:105px;border-radius:50%;background:rgba(255,255,255,.3);color:#fff;font-size:16px;border:2px solid #fff;z-index:5}
+#act{position:fixed;bottom:28px;right:22px;width:105px;height:105px;border-radius:50%;background:rgba(255,180,0,.4);color:#fff;font-size:16px;border:2px solid gold;z-index:5}
+#start{position:fixed;inset:0;background:radial-gradient(#331144,#000);color:#fff;text-align:center;z-index:10;padding-top:24vh}
+#start h1{font-size:44px;margin:0;text-shadow:0 0 25px red}
+#play{font-size:28px;padding:18px 60px;border-radius:40px;background:#a00000;color:#fff;border:3px solid #fff;margin-top:22px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head><body>
+<div id="start"><h1>👻 HOLMAN<br>GEDARA</h1><p>Mission 500k. Anthimata Nidanaya.</p><button id="play">▶ PLAY</button></div>
+<div id="msg"></div><div id="hp"></div>
+<button id="btn">AWIDAPAN</button><button id="act">CHANT 🙏</button>
+<script>
+let started=false,AC=null;
+function startGame(){if(started)return;started=true;document.getElementById('start').style.display='none';
+try{AC=new(window.AudioContext||window.webkitAudioContext)();let o=AC.createOscillator(),g=AC.createGain();
+o.type='sine';o.frequency.value=55;g.gain.value=.04;o.connect(g);g.connect(AC.destination);o.start();}catch(e){}}
+let pb=document.getElementById('play');
+pb.addEventListener('click',startGame);
+pb.addEventListener('touchstart',e=>{e.preventDefault();startGame()});
+function scream(){if(!AC)return;try{let o=AC.createOscillator(),g=AC.createGain();o.type='sawtooth';
+o.frequency.setValueAtTime(900,AC.currentTime);o.frequency.exponentialRampToValueAtTime(180,AC.currentTime+.7);
+g.gain.value=.12;o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+.75)}catch(e){}}
+let scene=new THREE.Scene();scene.background=new THREE.Color(0x0a0a18);
+scene.fog=new THREE.FogExp2(0x000000,0.026);
+let cam=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,120);
+let ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(innerWidth,innerHeight);document.body.appendChild(ren.domElement);
+let torch=new THREE.SpotLight(0xffeebb,2.6,26,.6,.45);scene.add(torch);scene.add(torch.target);
+scene.add(new THREE.AmbientLight(0x8899bb,.95));
+function tex(c1,c2,n){let cv=document.createElement('canvas');cv.width=cv.height=256;let x=cv.getContext('2d');
+x.fillStyle=c1;x.fillRect(0,0,256,256);x.strokeStyle=c2;x.lineWidth=3;
+for(let i=0;i<=256;i+=n){x.beginPath();x.moveTo(0,i);x.lineTo(256,i);x.stroke();x.beginPath();x.moveTo(i,0);x.lineTo(i,256);x.stroke()}
+let t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(6,6);return t}
+let floor=new THREE.Mesh(new THREE.PlaneGeometry(34,54),new THREE.MeshStandardMaterial({map:tex('#6a4525','#3a2410',42)}));
+floor.rotation.x=-Math.PI/2;scene.add(floor);
+let ceil=new THREE.Mesh(new THREE.PlaneGeometry(34,54),new THREE.MeshStandardMaterial({color:0x4a3a28}));
+ceil.rotation.x=Math.PI/2;ceil.position.y=4.6;scene.add(ceil);
+let wallMat=new THREE.MeshStandardMaterial({map:tex('#9a8568','#6a563e',64)});
+let wood=new THREE.MeshStandardMaterial({map:tex('#7a5228','#4a3014',42)});
+function box(x,y,z,w,h,d,mat){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat||wood);m.position.set(x,y,z);scene.add(m);return m}
+function wall(x,z,w,d){box(x,2.3,z,w,4.6,d,wallMat)}
+wall(0,-25,20,.5);wall(0,25,20,.5);wall(-10,0,.5,50);wall(10,0,.5,50);
+wall(-5,-8,10,.5);wall(5,2,10,.5);wall(-5,12,10,.5);wall(5,-18,10,.5);
+[-16,-2,16].forEach(z=>{box(-9.7,2.6,z,.15,1.8,1.6,new THREE.MeshBasicMaterial({color:0xbbddff}));
+box(-9.6,2.6,z,.1,1.9,.12,wood);box(-9.6,2.6,z,.1,.12,1.7,wood)});
+function table(x,z){box(x,.95,z,2.4,.12,1.3);[[-1,-.5],[1,-.5],[-1,.5],[1,.5]].forEach(p=>box(x+p[0],.45,z+p[1],.12,.9,.12))}
+function chair(x,z){box(x,.55,z,.65,.1,.65);box(x,1.05,z-.3,.65,1.1,.1);
+[[-.25,-.25],[.25,-.25],[-.25,.25],[.25,.25]].forEach(p=>box(x+p[0],.27,z+p[1],.08,.55,.08))}
+table(-6,18);chair(-6,16.8);table(6,-13);chair(6,-11.8);table(0,6);chair(1.6,6);
+box(-7.5,.55,-21,2.2,.7,4.2,new THREE.MeshStandardMaterial({color:0x445588}));
+box(8.8,1.5,8,1.6,3,1,wood);box(-8.8,1.5,-13,1.6,3,1,wood);box(8.8,1.5,20,1.6,3,2.4,wood);
+let beam=new THREE.Mesh(new THREE.CylinderGeometry(.35,.35,12,12),new THREE.MeshBasicMaterial({color:0xffdd55,transparent:true,opacity:.55}));
+beam.position.y=6;scene.add(beam);
+let item=new THREE.Mesh(new THREE.SphereGeometry(.45,18,18),new THREE.MeshBasicMaterial({color:0xffaa00}));
+item.position.y=1;scene.add(item);
+let itemLight=new THREE.PointLight(0xffaa33,1.5,8);scene.add(itemLight);
+let chest=box(0,.6,-22,2.6,1.2,1.6,new THREE.MeshStandardMaterial({color:0x996611}));chest.visible=false;
+let chestTop=box(0,1.35,-22,2.6,.35,1.6,new THREE.MeshStandardMaterial({color:0xcc9922}));chestTop.visible=false;
+function monster(skin,cloth,scale,horns,hair){
+ let g=new THREE.Group(),mat=new THREE.MeshStandardMaterial({color:cloth}),sm=new THREE.MeshStandardMaterial({color:skin});
+ let body=new THREE.Mesh(new THREE.CylinderGeometry(.42,.72,1.9,14),mat);body.position.y=1.15;g.add(body);
+ let ch=new THREE.Mesh(new THREE.SphereGeometry(.55,16,16),mat);ch.position.y=2;ch.scale.y=.8;g.add(ch);
+ let head=new THREE.Mesh(new THREE.SphereGeometry(.46,20,20),sm);head.position.y=2.75;head.scale.y=1.15;g.add(head);
+ [-.17,.17].forEach(x=>{let e=new THREE.Mesh(new THREE.SphereGeometry(.09,10,10),new THREE.MeshBasicMaterial({color:0xff0000}));
+ e.position.set(x,2.85,.4);g.add(e)});
+ let mouth=new THREE.Mesh(new THREE.BoxGeometry(.34,.16,.06),new THREE.MeshBasicMaterial({color:0x110000}));
+ mouth.position.set(0,2.5,.43);g.add(mouth);
+ for(let i=-2;i<=2;i++){let t=new THREE.Mesh(new THREE.ConeGeometry(.045,.18,6),new THREE.MeshBasicMaterial({color:0xffffff}));
+ t.rotation.x=Math.PI;t.position.set(i*.07,2.46,.47);g.add(t)}
+ if(horns)[-.32,.32].forEach(x=>{let h=new THREE.Mesh(new THREE.ConeGeometry(.14,.85,10),new THREE.MeshStandardMaterial({color:0xe8ddbb}));
+ h.position.set(x,3.35,0);h.rotation.z=x<0?.35:-.35;g.add(h)});
+ if(hair){let hr=new THREE.Mesh(new THREE.BoxGeometry(.95,1.7,.25),new THREE.MeshStandardMaterial({color:0x050505}));
+ hr.position.set(0,2.45,-.38);g.add(hr);
+ let hr2=new THREE.Mesh(new THREE.SphereGeometry(.5,16,16),new THREE.MeshStandardMaterial({color:0x050505}));
+ hr2.position.y=3.05;hr2.scale.y=.65;g.add(hr2)}
+ [-1,1].forEach(s=>{let arm=new THREE.Mesh(new THREE.CylinderGeometry(.13,.1,1.5,10),sm);
+ arm.position.set(s*.68,1.75,.25);arm.rotation.z=s*.55;arm.rotation.x=-.7;g.add(arm);
+ for(let i=0;i<3;i++){let cl=new THREE.Mesh(new THREE.ConeGeometry(.04,.34,6),new THREE.MeshBasicMaterial({color:0xeeeecc}));
+ cl.position.set(s*1.02+(i-1)*.11,.98,.72);cl.rotation.x=2.4;g.add(cl)}});
+ g.scale.setScalar(scale);g.visible=false;scene.add(g);return g;
+}
+let monsters=[
+ {m:monster(0x554433,0x2a1c10,1.05,true,false),name:'Yakka'},
+ {m:monster(0xf0f0f0,0xffffff,1,false,true),name:'Bhuthaya'},
+ {m:monster(0x9966cc,0x442266,1.05,true,true),name:'Awatharaya'},
+ {m:monster(0xaa4444,0x551818,1.6,true,false),name:'Rakusa'}];
+let items=[['Itivandama 🕯️',0xffaa00],['Raththaran Yathura 🔑',0xffcc00],['Nil Manika 💎',0x4488ff],
+['Pirith Wathura 💧',0x33ccff],['Pus Kola 📜',0xffffff],['Ran Kahawanuwa 🪙',0xffd700]];
+let spots=[[-8,-20],[8,-22],[8,-12],[-8,6],[-8,-2],[8,20],[0,-14],[6,8],[-6,-12],[0,16]];
+let px=0,pz=22,yaw=0,move=false,hp=3,lastX=null,cool=0;
+let mission=parseInt(localStorage.getItem('holmanMission')||'1');
+if(mission>500)mission=500;
+let type=0,target=spots[0],active=null,hitsNeed=1,hits=0,boss=false;
+let msg=document.getElementById('msg'),hpEl=document.getElementById('hp');
+function rnd(n){let x=Math.sin(n*127.1)*43758.5453;return x-Math.floor(x)}
+function setup(){
+ monsters.forEach(o=>o.m.visible=false);item.visible=false;itemLight.visible=false;
+ chest.visible=false;chestTop.visible=false;hits=0;boss=(mission%50==0&&mission<500);
+ localStorage.setItem('holmanMission',mission);
+ if(mission>=500){type=9;target=[0,-22];chest.visible=true;chestTop.visible=true;
+  item.visible=true;item.material.color.set(0xffd700);item.position.set(0,1.8,-22);
+  msg.innerText='🏆 Mission 500/500: NIDANAYA GANIN!';}
+ else if(boss){type=1;active=monsters[3];active.m.visible=true;active.m.scale.setScalar(2.1);
+  active.m.position.set(0,0,-14);hitsNeed=5;target=[0,-14];
+  msg.innerText='👹 Mission '+mission+'/500: BOSS RAKUSA! CHANT 5 parak obapan';scream();}
+ else{type=mission%4;target=spots[Math.floor(rnd(mission)*spots.length)];
+  let it=items[Math.floor(rnd(mission*3)*items.length)];
+  if(type==1){active=monsters[mission%4];active.m.visible=true;
+   active.m.scale.setScalar(active.name=='Rakusa'?1.6:1.05);
+   active.m.position.set(target[0],0,target[1]);hitsNeed=1+Math.floor(mission/120);
+   msg.innerText='Mission '+mission+'/500: '+active.name+' wa CHANT karala elawapan 🙏 ('+hitsNeed+' parak)';}
+  else{item.visible=true;itemLight.visible=true;item.material.color.set(it[1]);
+   item.position.set(target[0],1,target[1]);itemLight.position.copy(item.position);
+   if(type==2){active=monsters[mission%4];active.m.visible=true;
+    active.m.scale.setScalar(active.name=='Rakusa'?1.6:1.05);
+    active.m.position.set(-target[0],0,-target[1]);
+    msg.innerText='Mission '+mission+'/500: '+active.name+' pasen enawa! '+it[0]+' ganin';}
+   else if(type==3)msg.innerText='Mission '+mission+'/500: Eliya kanuwa laga thiyena '+it[0]+' ganin';
+   else msg.innerText='Mission '+mission+'/500: '+it[0]+' hoyapan';}}
+ hpEl.innerText='❤️'.repeat(hp)+'  |  Mission '+mission+' / 500';
+}
+function next(){mission++;if(mission>500){msg.innerText='🎉🎉 UBA MISSION 500MA IWARA KARA! NIDANAYA UBE! 🏆💰';
+ localStorage.setItem('holmanMission',1);beam.visible=false;return}
+ px=0;pz=22;yaw=0;setup();}
+let btn=document.getElementById('btn');
+btn.addEventListener('touchstart',e=>{e.preventDefault();move=true});
+btn.addEventListener('touchend',()=>move=false);
+addEventListener('touchmove',e=>{if(e.target.tagName=='BUTTON')return;
+let x=e.touches[0].clientX;if(lastX!==null)yaw-=(x-lastX)*.008;lastX=x});
+addEventListener('touchend',()=>lastX=null);
+document.getElementById('act').addEventListener('touchstart',e=>{e.preventDefault();
+ if(type==1&&active&&active.m.visible&&Math.hypot(px-active.m.position.x,pz-active.m.position.z)<5){
+  hits++;scream();
+  if(hits>=hitsNeed)next();
+  else{active.m.position.set(spots[Math.floor(Math.random()*spots.length)][0],0,spots[Math.floor(Math.random()*spots.length)][1]);
+   msg.innerText=active.name+' maru una! Thawa '+(hitsNeed-hits)+' parak CHANT obapan 🙏';}}});
+function hurt(name){if(cool>0)return;cool=200;scream();hp--;px=0;pz=22;yaw=0;
+ if(hp<=0){hp=3;msg.innerText=name+' alluwa! Mission eka nathi na, aye palayan 💪'}
+ else msg.innerText=name+' alluwa! 😱';
+ hpEl.innerText='❤️'.repeat(hp)+'  |  Mission '+mission+' / 500';}
+setup();
+function loop(){requestAnimationFrame(loop);if(cool>0)cool--;
+ if(started&&move){px-=Math.sin(yaw)*.09;pz-=Math.cos(yaw)*.09;
+  px=Math.max(-9,Math.min(9,px));pz=Math.max(-24,Math.min(24,pz));}
+ cam.position.set(px,1.7,pz);cam.rotation.set(0,yaw,0);torch.position.copy(cam.position);
+ torch.target.position.set(px-Math.sin(yaw)*5,1.2,pz-Math.cos(yaw)*5);
+ item.rotation.y+=.05;
+ let t=target;
+ if(type==1&&active){t=[active.m.position.x,active.m.position.z];
+  active.m.lookAt(px,0,pz);active.m.position.y=Math.abs(Math.sin(Date.now()*.006))*.12;}
+ if(type==2&&active&&active.m.visible){
+  let dx=px-active.m.position.x,dz=pz-active.m.position.z,d=Math.hypot(dx,dz);
+  let sp=.018+Math.min(mission,400)*.00003;
+  if(d>1.5){active.m.position.x+=dx/d*sp;active.m.position.z+=dz/d*sp}
+  active.m.lookAt(px,0,pz);if(d<1.6)hurt(active.name);}
+ if((type==0||type==2||type==3)&&Math.hypot(px-target[0],pz-target[1])<1.7)next();
+ if(type==9&&Math.hypot(px,pz+22)<2.4)next();
+ if(mission<=500){beam.visible=true;beam.position.x=t[0];beam.position.z=t[1]}
+ ren.render(scene,cam);}
+loop();
+</script></body></html>
